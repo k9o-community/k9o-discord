@@ -1,0 +1,252 @@
+openapi: "3.1.0"
+info:
+  title: Discord Runtime API
+  description: |
+    The six REST operations the package serves as the tenant's Discord bot: send_message, edit_message, delete_message,
+    create_thread, get_guild and get_channel. The platform places the tenant's bot token on each request.
+  version: "1.0.0"
+  contact: { name: Kilimanjaro, url: https://kilimanjaro.dev }
+
+servers:
+  - url: "{baseUrl}/@{projectSlug}/extensions/discord/v1"
+    description: Discord Runtime API (project-scoped)
+    variables:
+      baseUrl:
+        default: "https://{orgSlug}.{apiHost}"
+        description: Org-scoped API base per subdomain routing mode
+      projectSlug:
+        default: "my-project"
+        description: Project slug (kebab-case; `[a-z][a-z0-9-]{1,62}`)
+
+paths:
+
+  /send_message:
+    post:
+      operationId: send_message
+      summary: Send a message to a channel as the bot
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SendMessageRequest" } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { $ref: "#/components/schemas/Message" } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+
+  /edit_message:
+    post:
+      operationId: edit_message
+      summary: Edit one of the bot's messages
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EditMessageRequest" } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { $ref: "#/components/schemas/Message" } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+
+  /delete_message:
+    post:
+      operationId: delete_message
+      summary: Delete a message
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/DeleteMessageRequest" } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { $ref: "#/components/schemas/DeleteMessageResponse" } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+
+  /create_thread:
+    post:
+      operationId: create_thread
+      summary: Create a public thread in a channel
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CreateThreadRequest" } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { $ref: "#/components/schemas/Thread" } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+
+  /get_guild:
+    post:
+      operationId: get_guild
+      summary: Read a guild with member counts
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/GetGuildRequest" } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { $ref: "#/components/schemas/Guild" } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+
+  /get_channel:
+    post:
+      operationId: get_channel
+      summary: Read a channel
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/GetChannelRequest" } } }
+      responses:
+        "200":
+          description: Success
+          content: { application/json: { schema: { $ref: "#/components/schemas/Channel" } } }
+        "4XX":
+          description: Client error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+        "5XX":
+          description: Server error
+          content: { application/json: { schema: { $ref: "#/components/schemas/ErrorBody" } } }
+
+components:
+  schemas:
+    Embed:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        url: { type: string }
+        color: { type: integer }
+        timestamp: { type: string, description: ISO 8601 }
+        footer: { type: object, required: [text], properties: { text: { type: string }, icon_url: { type: string } } }
+        thumbnail: { type: object, required: [url], properties: { url: { type: string } } }
+        image: { type: object, required: [url], properties: { url: { type: string } } }
+        author: { type: object, required: [name], properties: { name: { type: string }, url: { type: string }, icon_url: { type: string } } }
+        fields:
+          type: array
+          items: { type: object, required: [name, value], properties: { name: { type: string }, value: { type: string }, inline: { type: boolean } } }
+    AllowedMentions:
+      type: object
+      properties:
+        parse: { type: array, items: { type: string, enum: [roles, users, everyone] } }
+        roles: { type: array, items: { type: string } }
+        users: { type: array, items: { type: string } }
+    SendMessageRequest:
+      type: object
+      required: [channelId, content]
+      properties:
+        channelId: { type: string }
+        content: { type: string, maxLength: 2000 }
+        tts: { type: boolean }
+        embeds: { type: array, items: { $ref: "#/components/schemas/Embed" } }
+        components: { type: array, items: { type: object, additionalProperties: true } }
+        allowed_mentions: { $ref: "#/components/schemas/AllowedMentions" }
+    EditMessageRequest:
+      type: object
+      required: [channelId, messageId]
+      description: At least one of content, embeds, tts or allowed_mentions is required.
+      properties:
+        channelId: { type: string }
+        messageId: { type: string }
+        content: { type: string, maxLength: 2000 }
+        embeds: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/Embed" } }
+        tts: { type: boolean }
+        allowed_mentions: { $ref: "#/components/schemas/AllowedMentions" }
+    DeleteMessageRequest:
+      type: object
+      required: [channelId, messageId]
+      properties:
+        channelId: { type: string }
+        messageId: { type: string }
+    CreateThreadRequest:
+      type: object
+      required: [channelId, name]
+      properties:
+        channelId: { type: string }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        autoArchiveDurationMinutes: { type: integer, enum: [60, 1440, 4320, 10080], default: 1440 }
+    GetGuildRequest:
+      type: object
+      required: [guildId]
+      properties:
+        guildId: { type: string }
+    GetChannelRequest:
+      type: object
+      required: [channelId]
+      properties:
+        channelId: { type: string }
+    Message:
+      type: object
+      required: [id, channel_id, content, timestamp]
+      properties:
+        id: { type: string }
+        channel_id: { type: string }
+        content: { type: string }
+        timestamp: { type: string }
+        author: { type: object, required: [id, username], properties: { id: { type: string }, username: { type: string } } }
+    DeleteMessageResponse:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: boolean, enum: [true] }
+    Thread:
+      type: object
+      required: [id, parent_id, name, type]
+      properties:
+        id: { type: string }
+        guild_id: { type: string }
+        parent_id: { type: string }
+        name: { type: string }
+        type: { type: integer }
+    Guild:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        icon: { type: string }
+        member_count: { type: integer }
+    Channel:
+      type: object
+      required: [id, type]
+      properties:
+        id: { type: string }
+        type: { type: integer }
+        guild_id: { type: string }
+        name: { type: string }
+        topic: { type: string }
+    ErrorBody:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum:
+            - DISCORD_VALIDATION_ERROR
+            - DISCORD_AUTH_FAILED
+            - DISCORD_NOT_FOUND
+            - DISCORD_RATE_LIMITED
+            - DISCORD_API_ERROR
+            - DISCORD_CREDENTIAL_BROKER_UNAVAILABLE
+        message: { type: string }
+        details: { type: object, additionalProperties: true }
